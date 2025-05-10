@@ -208,16 +208,25 @@ func Post(w http.ResponseWriter, r *http.Request) {
 }
 
 func Comment(w http.ResponseWriter, r *http.Request) {
+
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Invalid request method"})
 		return
 	}
+
 	var data CommentRequestData
 	err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
+	idd := 0
+	er := Db.QueryRow(`SELECT id FROM posts WHERE id = ?`,(data.PostId)).Scan(&idd)
+	if er!= nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Bad Request"})
+		return
+	}
+
 	data.Date = time.Now()
 	data.UserId, data.User = getUsernameAndId(data.Session)
 	data.Content = html.EscapeString(data.Content)

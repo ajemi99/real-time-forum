@@ -5,7 +5,7 @@ export function register() {
   const header = document.querySelector("#header");
   header.style.display = "none";
   header.innerHTML = "";
-  const registerForm = `
+  const registerForm =  /*html*/ `
         <h2>Register</h2>
         <form id="registerForm">
             <input type="text" id="nickname" placeholder="Nickname" required><br>
@@ -28,7 +28,7 @@ export function register() {
 }
 
 export function login() {
-  const loginForm = `
+  const loginForm = /*html*/`
         <h2>Login</h2>
         <form id="loginForm">
             <input type="text" id="loginInput" placeholder="Nickname or E-mail" required><br>
