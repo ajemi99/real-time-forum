@@ -1,0 +1,371 @@
+import { login } from "./auth.js";
+import { checkCookie, getCookie } from "./main.js";
+import { formatTime, scrollToBottom } from "./helpers.js";
+import { fetchPosts, creatingPost, Myposts, FilterCat } from "./posts.js";
+import { homeHtml } from "./config.js";
+let socket
+export function home() {
+  const home = document.querySelector("#home");
+  const auth = document.querySelector("#auth");
+  const header = document.querySelector("#header");
+  auth.style.display = "none";
+  header.style.display = "block";
+  header.innerHTML = `
+    <div class="header-container">
+        <h1>League Of Forum</h1>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
+    </div>
+    `;
+  auth.innerHTML = "";
+  home.innerHTML = homeHtml;
+  document.querySelector("#applyFiltersBtn").addEventListener("click", FilterCat);
+  document.querySelector("#allPostsBtn").addEventListener("click", fetchPosts);
+  document.querySelector("#myPostsBtn").addEventListener("click", Myposts);
+
+  const logout = () => {
+    document.getElementById("home").innerHTML = "";
+    const header = document.querySelector("#header");
+    header.style.display = "none";
+    header.innerHTML = "";
+    document.getElementById("auth").style.display = "block";
+
+    fetch("http://localhost:8080/logout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: getCookie("SessionToken"),
+    });
+
+    login();
+
+  };
+
+  const wsConnection = () => {
+    socket = new WebSocket("ws://localhost:8080/ws");
+
+    let currentOffset = 0;
+    let isLoadingMessages = false;
+    let activeConversation = null;
+    let hasMoreMessages = true;
+    socket.addEventListener("open", () => {
+      const message = {
+        user: getCookie("SessionToken"),
+        message: "",
+        active: true,
+      };
+      socket.send(JSON.stringify(message));
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => logout(socket));
+
+    socket.addEventListener("message", (event) => {
+      let data = JSON.parse(event.data);
+      if (!Array.isArray(data)) {
+        if (data.Istyping) {
+          const tt = document.querySelector(".typing-bubble")
+          if (tt) {
+            tt.remove()
+          }
+          const cont = document.querySelector(".right-sidebar")
+          const typingbubble = document.createElement("div")
+          typingbubble.classList.add("typing-bubble")
+          typingbubble.textContent = `${data.Sender} is typing...`
+          cont.append(typingbubble)
+          scrollToBottom()
+        } else if (!data.Istyping) {
+          const typingbubble = document.querySelector(".typing-bubble")
+          if (typingbubble) {
+            typingbubble.remove()
+          }
+        }
+        if (data.Display && data.Messages) {
+          const container = document.querySelector(".messages");
+          if (!container) return;
+
+          const loadingIndicator = container.querySelector(".message-loading");
+          if (loadingIndicator) {
+            loadingIndicator.remove();
+          }
+
+          hasMoreMessages = data.HasMore;
+
+          isLoadingMessages = false;
+
+          if (data.Messages.length === 0 && currentOffset > 0) {
+            return;
+          }
+
+          let displayMessages = [];
+          if (Array.isArray(data.Messages)) {
+
+            if (currentOffset === 0) {
+              displayMessages = data.Messages.slice(-10);
+            } else {
+              displayMessages = data.Messages;
+            }
+          }
+
+          if (currentOffset > 0) {
+            const oldScrollHeight = container.scrollHeight;
+            const oldScrollTop = container.scrollTop;
+
+            const tempFragment = document.createDocumentFragment();
+
+            displayMessages.forEach((mssg) => {
+              const msg = document.createElement("div");
+              msg.classList.add("message-bubble");
+              msg.classList.add(mssg.Session === getCookie("SessionToken") ? 'message-outgoing' : 'message-incoming');
+
+              msg.innerHTML = `
+                <div class="message-sender">${mssg.UserName}</div>
+                <div class="message-content">${mssg.Content}</div>
+                <div class="message-time">${formatTime(mssg.Created_at)}</div>
+              `;
+
+              tempFragment.appendChild(msg);
+            });
+
+            if (container.firstChild) {
+              container.insertBefore(tempFragment, container.firstChild);
+            } else {
+              container.appendChild(tempFragment);
+            }
+
+            const newScrollHeight = container.scrollHeight;
+            container.scrollTop = oldScrollTop + (newScrollHeight - oldScrollHeight);
+
+          } else {
+            container.innerHTML = "";
+
+            displayMessages.forEach((mssg) => {
+              const msg = document.createElement("div");
+              msg.classList.add("message-bubble");
+              msg.classList.add(mssg.Session === getCookie("SessionToken") ? 'message-outgoing' : 'message-incoming');
+
+              msg.innerHTML = `
+                <div class="message-sender">${mssg.UserName}</div>
+                <div class="message-content">${mssg.Content}</div>
+                <div class="message-time">${formatTime(mssg.Created_at)}</div>
+              `;
+
+              container.appendChild(msg);
+            });
+
+            setTimeout(() => {
+              scrollToBottom();
+            }, 50);
+          }
+
+          if (!container.hasScrollListener) {
+            container.hasScrollListener = true;
+
+            setTimeout(() => {
+              let canLoadMore = true;
+
+              container.addEventListener("scroll", () => {
+                if (
+                  container.scrollTop < 50 &&
+                  !isLoadingMessages &&
+                  canLoadMore &&
+                  hasMoreMessages
+                ) {
+
+                  isLoadingMessages = true;
+
+                  const loadingIndicator = document.createElement("div");
+                  loadingIndicator.className = "message-loading";
+                  container.prepend(loadingIndicator);
+
+                  currentOffset += 10;
+
+                  const loadMoreMessage = {
+                    user: getCookie("SessionToken"),
+                    display: true,
+                    to: activeConversation,
+                    offset: currentOffset
+                  };
+
+                  socket.send(JSON.stringify(loadMoreMessage));
+                }
+              });
+            }, 500);
+          }
+        }
+      } else {
+        // Handle user list update
+        const container = document.querySelector("#onlineUsersList");
+        if (container) {
+          container.innerHTML = "";
+        }
+
+        const sorted = data.sort((a, b) => {
+          const dateA = new Date(a.ParsedDate);
+          const dateB = new Date(b.ParsedDate);
+
+          const isZeroA = dateA.getFullYear() === 1;
+          const isZeroB = dateB.getFullYear() === 1;
+
+          if (isZeroA && !isZeroB) return 1;
+          if (!isZeroA && isZeroB) return -1;
+          if (isZeroA && isZeroB) return 0;
+
+          return dateB - dateA;
+        });
+
+        Array.from(sorted).forEach((user) => {
+          if (user.Session != getCookie("SessionToken")) {
+            const div = document.createElement("div");
+            div.classList.add(`user-${user.Id}`);
+            div.innerText = user.Username;
+            if (container) {
+              container.append(div);
+            }
+
+            const listenToclick = () => {
+              // Reset messages and offsets when starting a new conversation
+              currentOffset = 0;
+              activeConversation = user;
+              isLoadingMessages = false;
+              hasMoreMessages = true; // Reset this when starting a new conversation
+
+              const bar = document.querySelector(".right-sidebar");
+              bar.innerHTML = "";
+              bar.innerHTML = /*html*/`
+                <button id="return-from-chat">X</button>
+                <div class="messages">
+                  <div class="message-loading">Loading messages...</div>
+                </div>
+                <div class="making-text">
+                  <input type="text" id="mssg" placeholder="Message..." class="input-field"><br>
+                  <button id="mssgBtn-${user.Id}">Send</button>
+                </div>
+              `;
+
+              document.querySelector("#return-from-chat").addEventListener("click", () => {
+                bar.innerHTML = `
+                  <h3>Forum Users</h3>
+                  <div id="onlineUsersList" class="users-list">
+                  </div>
+                `;
+
+                activeConversation = null;
+                currentOffset = 0;
+
+                const message = {
+                  user: getCookie("SessionToken"),
+                  message: "",
+                  active: true,
+                };
+                socket.send(JSON.stringify(message));
+              });
+
+              const message = {
+                user: getCookie("SessionToken"),
+                display: true,
+                to: user,
+                one: true,
+                offset: 0,
+                limit: 10
+              };
+              socket.send(JSON.stringify(message));
+
+              const startConv = () => {
+                if (!checkCookie()) {
+                  socket.close()
+                  document.querySelector("#home").innerHTML = ""
+                  document.querySelector("#auth").style.display = "inline"
+                  login()
+                  return
+                }
+                let content = document.querySelector("#mssg").value;
+                if (!content.trim()) return;
+
+                document.querySelector("#mssg").value = "";
+
+                currentOffset = 0;
+
+                const message = {
+                  user: getCookie("SessionToken"),
+                  message: content,
+                  active: true,
+                  to: user,
+                  offset: 0
+                };
+                socket.send(JSON.stringify(message));
+
+                setTimeout(() => {
+                  scrollToBottom();
+                }, 50);
+              };
+
+
+              document.querySelector(`#mssgBtn-${user.Id}`).addEventListener("click", startConv)
+
+
+              document.querySelector("#mssg").addEventListener("input", (e) => {
+                const val = e.target.value
+                let mssg = {}
+                if (val != "") {
+                  mssg = {
+                    user: getCookie("SessionToken"),
+                    to: user,
+                    typing: true,
+                    stopedtyping: false
+                  }
+                  socket.send(JSON.stringify(mssg));
+
+                } else {
+                  mssg = {
+                    user: getCookie("SessionToken"),
+                    to: user,
+                    typing: false,
+                    stopedtyping: true
+                  }
+                  socket.send(JSON.stringify(mssg));
+
+                }
+              })
+
+              document.querySelector("#mssg").addEventListener("keypress", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+
+                  let mssg = {
+                    user: getCookie("SessionToken"),
+                    to: user,
+                    typing: false,
+                    stopedtyping: true
+                  }
+
+                  socket.send(JSON.stringify(mssg));
+
+                  startConv();
+                }
+              });
+            };
+
+            if (user.IsActive) {
+              div.classList.add("active");
+              div.addEventListener("click", listenToclick);
+            } else {
+              div.classList.remove("active");
+              div.removeEventListener("click", listenToclick);
+              if (user.Username) {
+                div.addEventListener("click", listenToclick);
+              }
+            }
+          }
+        });
+      }
+    });
+  };
+
+  wsConnection();
+  fetchPosts();
+
+  document.getElementById("postBtn").addEventListener("click", creatingPost);
+}
+export function closse() {
+  socket.close()
+}
