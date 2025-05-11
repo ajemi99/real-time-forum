@@ -60,6 +60,7 @@ type PostRequestData struct {
 }
 
 type RegisterRequestData struct {
+	Cookie    string `json:"cookie"`
 	Nickname  string `json:"nickname"`
 	Age       int    `json:"age"`
 	Gender    string `json:"gender"`
@@ -77,6 +78,11 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	var data RegisterRequestData
 	err := json.NewDecoder(r.Body).Decode(&data)
+	// fmt.Println(data.Cookie)
+	if data.Cookie!="" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
+		return
+	}
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
 		return

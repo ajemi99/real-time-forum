@@ -1,5 +1,6 @@
 import { home } from "./home.js";
 import { datavalidation } from "./helpers.js";
+import { getCookie } from "./main.js";
 
 export function register() {
   const header = document.querySelector("#header");
@@ -46,9 +47,11 @@ export function login() {
 
 export function handleRegister(event) {
   event.preventDefault();
+
   const url = "http://localhost:8080/register";
 
   const user = {
+    cookie : getCookie("SessionToken"),
     nickname: document.getElementById("nickname").value,
     age: Number(document.getElementById("age").value),
     gender: document.getElementById("gender").value,
