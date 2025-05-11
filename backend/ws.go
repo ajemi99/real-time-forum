@@ -54,9 +54,10 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		var data ConnData
-		if err := json.Unmarshal(msg, &data); err != nil {
+		er := json.Unmarshal(msg, &data)
+		if er != nil {
 			continue
-		}
+		} 
 		data.Id, _ = getUsernameAndId(data.Session)
 		wsConnections[conn] = data.Session
 		
@@ -99,7 +100,7 @@ func BroadcastTyping(session string,typ bool,ses string)  {
 				Istyping: typ,
 				Sender: username,
 			}
-			fmt.Println(data)
+			fmt.Println(data.Istyping)
 			conn.WriteJSON(data)
 		}
 	}

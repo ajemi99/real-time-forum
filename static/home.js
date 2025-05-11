@@ -304,28 +304,62 @@ export function home() {
 
 
               document.querySelector("#mssg").addEventListener("input", (e) => {
-                const val = e.target.value
-                let mssg = {}
-                if (val != "") {
-                  mssg = {
-                    user: getCookie("SessionToken"),
-                    to: user,
-                    typing: true,
-                    stopedtyping: false
+                const val = e.target.value;
+                
+                // Clear any existing timers when user types
+                clearTimeout(window.typingTimer);
+                clearTimeout(window.typingRefreshTimer);
+                
+                if (val !== "") {
+                  // If not already marked as typing, send typing indicator immediately
+                  if (!window.isCurrentlyTyping) {
+                    window.isCurrentlyTyping = true;
+                    const mssg = {
+                      user: getCookie("SessionToken"),
+                      to: user,
+                      typing: true,
+                      stopedtyping: false
+                    };
+                    socket.send(JSON.stringify(mssg));
                   }
-                  socket.send(JSON.stringify(mssg));
-
+                  
+                  // Set a refresh timer to keep the typing indicator alive during long typing sessions
+                  window.typingRefreshTimer = setTimeout(() => {
+                    const mssg = {
+                      user: getCookie("SessionToken"),
+                      to: user,
+                      typing: true,
+                      stopedtyping: false
+                    };
+                    socket.send(JSON.stringify(mssg));
+                  }, 4000); // Refresh typing indicator every 4 seconds
+                  
+                  // Set timer to detect when user stops typing
+                  window.typingTimer = setTimeout(() => {
+                    window.isCurrentlyTyping = false;
+                    // Clear the refresh timer when typing stops
+                    clearTimeout(window.typingRefreshTimer);
+                    
+                    const mssg = {
+                      user: getCookie("SessionToken"),
+                      to: user,
+                      typing: false,
+                      stopedtyping: true
+                    };
+                    socket.send(JSON.stringify(mssg));
+                  }, 2000); // Stop typing after 2 seconds of inactivity
                 } else {
-                  mssg = {
+                  // If field is empty, immediately send stopped typing
+                  window.isCurrentlyTyping = false;
+                  const mssg = {
                     user: getCookie("SessionToken"),
                     to: user,
                     typing: false,
                     stopedtyping: true
-                  }
+                  };
                   socket.send(JSON.stringify(mssg));
-
                 }
-              })
+              });
 
               document.querySelector("#mssg").addEventListener("keypress", (e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
