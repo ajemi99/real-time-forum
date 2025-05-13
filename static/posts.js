@@ -258,7 +258,7 @@ export const Myposts = (e) => {
         closse()
         return
       }
-      response.json()
+      return response.json()
     })
     .then((data) => {
       displayPosts(data)
@@ -295,8 +295,8 @@ export const FilterCat = (e) => {
       categories: checkedCategories,
     }),
   })
-    .then((r) => {
-      if (r.status == 401 || r.status == 403) {
+    .then((response) => {
+      if (response.status == 401 || response.status == 403) {
         document.querySelector("#header").innerHTML = ""
         document.querySelector("#home").innerHTML = ""
         closse()
@@ -304,9 +304,10 @@ export const FilterCat = (e) => {
         login()
         return
       }
-      response.json()
+      return response.json()
     })
     .then((data) => {
+      console.log(data);
       displayPosts(data)
     })
     .catch((error) => {
