@@ -32,6 +32,7 @@ func main() {
 	http.Handle("/getcomments", AuthMiddleware(http.HandlerFunc(forum.AllComments)))
 	http.Handle("/filter", AuthMiddleware(http.HandlerFunc(forum.Filter)))
 	http.Handle("/my-posts", AuthMiddleware(http.HandlerFunc(forum.Myposts)))
+	http.HandleFunc("/username", Username)
 
 	fmt.Println("http://localhost:8080")
 	 err = http.ListenAndServe(":8080", nil)
@@ -39,7 +40,22 @@ func main() {
 		log.Fatal("ERROR strtin the server")
 	 }
 }
+func Username(w http.ResponseWriter, r *http.Request) {
+    authHeader := r.Header.Get("Authorization")
+    if authHeader == "" {
+        http.Error(w, "Missing Authorization header", http.StatusUnauthorized)
+        return
+    }
 
+    _, username := forum.GetUsernameAndId(authHeader)
+    if username == "" {
+        http.Error(w, "Invalid session token", http.StatusUnauthorized)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    fmt.Fprintf(w, `{"username":"%s"}`, username)
+}
 func Root(w http.ResponseWriter, r *http.Request) {
 	root, err := template.ParseFiles("static/index.html")
 	if err != nil {

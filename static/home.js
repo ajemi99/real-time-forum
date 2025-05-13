@@ -5,6 +5,20 @@ import { fetchPosts, creatingPost, Myposts, FilterCat } from "./posts.js";
 import { homeHtml } from "./config.js";
 let socket
 export function home() {
+  fetch("http://localhost:8080/username", {
+    method: "GET",
+    headers: {
+      "Authorization": getCookie("SessionToken")
+    }
+  })
+    .then(res => res.json())
+    .then(data => {
+      const username = data.username;
+      // Use the username here
+      const btn = document.querySelector("#logoutBtn")
+      username = 
+      btn.textContent=`logout from ${username}`
+    });
   const home = document.querySelector("#home");
   const auth = document.querySelector("#auth");
   const header = document.querySelector("#header");
@@ -13,9 +27,12 @@ export function home() {
   header.innerHTML = `
     <div class="header-container">
         <h1>League Of Forum</h1>
-        <button id="logoutBtn" class="logout-btn">Logout</button>
+        <button id="logoutBtn" class="logout-btn"></button>
     </div>
     `;
+    
+  
+
   auth.innerHTML = "";
   home.innerHTML = homeHtml;
   document.querySelector("#applyFiltersBtn").addEventListener("click", FilterCat);
@@ -61,7 +78,18 @@ export function home() {
 
     socket.addEventListener("message", (event) => {
       let data = JSON.parse(event.data);
+        if (typeof(data)=== "string"){
+          console.log(data);
+          const notification = document.createElement("div")
+          notification.innerHTML=`${data} sends you a message !!!`
+          notification.id = "notification"
+          document.getElementById("header").append(notification)
+          setTimeout(() => {
+            notification.remove()
+          }, 3000);
+        }
       if (!Array.isArray(data)) {
+
         if (data.Istyping) {
           const tt = document.querySelector(".typing-bubble")
           if (tt) {

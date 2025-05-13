@@ -68,6 +68,7 @@ func insertToken(sessionToken, email string, expiry time.Time) error {
 	if err != nil {
 		return err
 	}
+	
 	alreadyHaveToken(id)
 	statement, er := Db.Prepare(`INSERT INTO sessions (sessionToken, user_id, expiry) values (?,?,?)`)
 	if er != nil {
@@ -107,7 +108,7 @@ func Removesesionid(sessionToke string) {
 	Db.Exec(query, sessionToke)
 }
 
-func getUsernameAndId(session string) (int, string) {
+func GetUsernameAndId(session string) (int, string) {
 	var id int
 	var username string
 	query := `select user_id from sessions where sessionToken = ?`
@@ -341,7 +342,7 @@ func getAllmessages(convId int, limit int, offset int) []Message {
         var mssg Message
         _ = rows.Scan(&mssg.SenderId, &mssg.Content, &mssg.Created_at)
         mssg.Session = getsession(mssg.SenderId)
-        _, mssg.UserName = getUsernameAndId(mssg.Session)
+        _, mssg.UserName = GetUsernameAndId(mssg.Session)
         mssgs = append(mssgs, mssg)
     }
     

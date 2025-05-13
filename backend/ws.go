@@ -15,15 +15,15 @@ var upgrader = websocket.Upgrader{
 }
 
 type ConnData struct {
-    Id      int    `json:"Id"`
-    Session string `json:"user"`
-    Display bool
-    Conn    *websocket.Conn
-    Message string `json:"message"`
-    To      To
-    One     bool `json:"one"`
-    Offset  int  `json:"offset"` 
-	Typing bool `json:"typing"`
+	Id           int    `json:"Id"`
+	Session      string `json:"user"`
+	Display      bool
+	Conn         *websocket.Conn
+	Message      string `json:"message"`
+	To           To
+	One          bool `json:"one"`
+	Offset       int  `json:"offset"`
+	Typing       bool `json:"typing"`
 	StopedTyping bool `json:"stopedtyping"`
 }
 type To struct {
@@ -34,19 +34,16 @@ type To struct {
 
 var wsConnections = make(map[*websocket.Conn]string)
 
-
 func WsHandler(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		fmt.Println("WebSocket upgrade error:", err)
 		return
 	}
-	defer func ()  {
-		
+	defer func() {
 		Closeconn(conn)
 		BroadcastAllUsers()
-
-		} ()
+	}()
 
 	for {
 		_, msg, err := conn.ReadMessage()
@@ -57,16 +54,16 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 		er := json.Unmarshal(msg, &data)
 		if er != nil {
 			continue
-		} 
-		data.Id, _ = getUsernameAndId(data.Session)
+		}
+		data.Id, _ = GetUsernameAndId(data.Session)
 		wsConnections[conn] = data.Session
-		
+
 		offset := data.Offset
 		if data.Typing {
-			BroadcastTyping(data.To.Session,data.Typing,data.Session)
-		}else if data.StopedTyping{
-			BroadcastTyping(data.To.Session,data.Typing,data.Session)
-		}else if data.One {
+			BroadcastTyping(data.To.Session, data.Typing, data.Session)
+		} else if data.StopedTyping {
+			BroadcastTyping(data.To.Session, data.Typing, data.Session)
+		} else if data.One {
 			conv_id := Conversations(data.Id, data.To.Id)
 			BrodcastToOne(conn, conv_id, offset)
 		} else if data.Display {
@@ -83,22 +80,42 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 			conv_id := Conversations(data.Id, data.To.Id)
 			insertMssg(conv_id, data.Id, data.Message)
 			BroadcastMssgs(data.Session, data.To.Session, conv_id, 0)
+			Notification(data.Session,data.To.Session)
 		}
 	}
+}
+func Notification(sender ,receiver string){
+ _,Sender_username := GetUsernameAndId(sender)
+ conns := []*websocket.Conn{}
+ for ws, session := range wsConnections {
+	 if session == receiver {
+		 conns = append(conns, ws)
+	 }
+	 if len(conns) == 1 {
+		 break
+	 }
+ }
+ for _, conn := range conns {
+	
+		data := Sender_username
+	
+	conn.WriteJSON(string(data))
+}
+//  fmt.Printf("%v sends you a message !!!",Sender_username)
 }
 
 type typing struct {
 	Istyping bool
-	Sender string
+	Sender   string
 }
 
-func BroadcastTyping(session string,typ bool,ses string)  {
-	_, username := getUsernameAndId(ses)
+func BroadcastTyping(session string, typ bool, ses string) {
+	_, username := GetUsernameAndId(ses)
 	for conn, s := range wsConnections {
 		if s == session {
 			data := typing{
 				Istyping: typ,
-				Sender: username,
+				Sender:   username,
 			}
 			fmt.Println(data.Istyping)
 			conn.WriteJSON(data)
@@ -109,28 +126,28 @@ func BroadcastTyping(session string,typ bool,ses string)  {
 var firstMessageSent = make(map[*websocket.Conn]map[int]bool)
 
 func BrodcastToOne(conn *websocket.Conn, convId int, offset int) {
-    if firstMessageSent[conn] == nil {
-        firstMessageSent[conn] = make(map[int]bool)
-    }
+	if firstMessageSent[conn] == nil {
+		firstMessageSent[conn] = make(map[int]bool)
+	}
 
-    limit := 10
-    messages := getAllmessages(convId, limit, offset)
-    for i, m := range messages {
-        messages[i].Session = getsession(m.SenderId)
-    }
+	limit := 10
+	messages := getAllmessages(convId, limit, offset)
+	for i, m := range messages {
+		messages[i].Session = getsession(m.SenderId)
+	}
 
-    first := !firstMessageSent[conn][convId]
-    if first {
-        firstMessageSent[conn][convId] = true
-    }
+	first := !firstMessageSent[conn][convId]
+	if first {
+		firstMessageSent[conn][convId] = true
+	}
 
-    data := Response{
-        Messages: messages,
-        Display:  true,
-        HasMore:  len(messages) == limit,
-        First:    first,
-    }
-    conn.WriteJSON(data)
+	data := Response{
+		Messages: messages,
+		Display:  true,
+		HasMore:  len(messages) == limit,
+		First:    first,
+	}
+	conn.WriteJSON(data)
 }
 
 func Closeconn(conn *websocket.Conn) {
@@ -139,32 +156,36 @@ func Closeconn(conn *websocket.Conn) {
 }
 
 type Response struct {
-    Messages []Message
-    Display  bool
-    HasMore  bool 
-	First bool
+	Messages []Message
+	Display  bool
+	HasMore  bool
+	First    bool
 }
 
 func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
-    limit := 10
-    conns := []*websocket.Conn{}
-    for ws, session := range wsConnections {
-        if session == sess1 || session == sess2 {
-            conns = append(conns, ws)
-        }
-    }
-    messages := getAllmessages(convId, limit, offset)
-    for i, m := range messages {
-        messages[i].Session = getsession(m.SenderId)
-    }
-    for _, conn := range conns {
-        data := Response{
-            Messages: messages,
-            Display: true,
-            HasMore: len(messages) == limit,
-        }
-        conn.WriteJSON(data)
-    }
+	limit := 10
+	conns := []*websocket.Conn{}
+	for ws, session := range wsConnections {
+		if session == sess1 || session == sess2 {
+			conns = append(conns, ws)
+		}
+		if len(conns) == 2 {
+			break
+		}
+	}
+	fmt.Println(conns)
+	messages := getAllmessages(convId, limit, offset)
+	for i, m := range messages {
+		messages[i].Session = getsession(m.SenderId)
+	}
+	for _, conn := range conns {
+		data := Response{
+			Messages: messages,
+			Display:  true,
+			HasMore:  len(messages) == limit,
+		}
+		conn.WriteJSON(data)
+	}
 }
 
 func BroadcastAllUsers() {
@@ -190,37 +211,37 @@ func BroadcastAllUsers() {
 }
 
 func toLower(b byte) byte {
-    if b >= 'A' && b <= 'Z' {
-        return b + 32 // Convert uppercase ASCII to lowercase
-    }
-    return b
+	if b >= 'A' && b <= 'Z' {
+		return b + 32
+	}
+	return b
 }
 
 func lessIgnoreCase(a, b string) bool {
-    minLen := len(a)
-    if len(b) < minLen {
-        minLen = len(b)
-    }
-    for i := 0; i < minLen; i++ {
-        ra := toLower(a[i])
-        rb := toLower(b[i])
-        if ra < rb {
-            return true
-        } else if ra > rb {
-            return false
-        }
-    }
-    return len(a) < len(b)
+	minLen := len(a)
+	if len(b) < minLen {
+		minLen = len(b)
+	}
+	for i := 0; i < minLen; i++ {
+		ra := toLower(a[i])
+		rb := toLower(b[i])
+		if ra < rb {
+			return true
+		} else if ra > rb {
+			return false
+		}
+	}
+	return len(a) < len(b)
 }
 
 func sortUsersByAlphabeticNames(users []User) []User {
-    n := len(users)
-    for i := 0; i < n-1; i++ {
-        for j := 0; j < n-i-1; j++ {
-            if !lessIgnoreCase(users[j].Username, users[j+1].Username) {
-                users[j], users[j+1] = users[j+1], users[j]
-            }
-        }
-    }
-    return users
+	n := len(users)
+	for i := 0; i < n-1; i++ {
+		for j := 0; j < n-i-1; j++ {
+			if !lessIgnoreCase(users[j].Username, users[j+1].Username) {
+				users[j], users[j+1] = users[j+1], users[j]
+			}
+		}
+	}
+	return users
 }

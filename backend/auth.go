@@ -145,10 +145,12 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	})
 
 	insertToken(sessionToken, data.Input, expireT)
+	_,username:=GetUsernameAndId(sessionToken)
 	
 	response := map[string]string{
 		"message": "Received successfully",
 		"status":  "200",
+		"username" : username,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
@@ -200,7 +202,7 @@ func Post(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data.UserId, data.User = getUsernameAndId(data.Session)
+	data.UserId, data.User = GetUsernameAndId(data.Session)
 	data.Content = html.EscapeString(data.Content)
 	data.Title = html.EscapeString(data.Title)
 
@@ -234,7 +236,7 @@ func Comment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data.Date = time.Now()
-	data.UserId, data.User = getUsernameAndId(data.Session)
+	data.UserId, data.User = GetUsernameAndId(data.Session)
 	data.Content = html.EscapeString(data.Content)
 	InsertComment(data)
 

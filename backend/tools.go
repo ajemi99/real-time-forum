@@ -72,7 +72,7 @@ func Myposts(w http.ResponseWriter, r *http.Request) {
 	d, _ := io.ReadAll(r.Body)
 
 	session := string(d)
-	id, _ := getUsernameAndId(session)
+	id, _ := GetUsernameAndId(session)
 	var data PostRequestData
 	allposts := insertPost(data, false)
 	var filteredPosts []PostRequestData
