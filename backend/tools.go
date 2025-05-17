@@ -2,7 +2,6 @@ package forum
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 
@@ -81,8 +80,8 @@ func Myposts(w http.ResponseWriter, r *http.Request) {
 			filteredPosts = append(filteredPosts, p)
 		}
 	}
-	fmt.Println(filteredPosts)
-		response := map[string]interface{}{
+	// fmt.Println(filteredPosts)
+	response := map[string]interface{}{
 		"data":   filteredPosts,
 		"status": 200,
 	}

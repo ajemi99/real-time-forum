@@ -2,7 +2,6 @@ package forum
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 
 	"github.com/gorilla/websocket"
@@ -37,7 +36,7 @@ var wsConnections = make(map[*websocket.Conn]string)
 func WsHandler(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		fmt.Println("WebSocket upgrade error:", err)
+		// fmt.Println("WebSocket upgrade error:", err)
 		return
 	}
 	defer func() {
@@ -80,28 +79,29 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 			conv_id := Conversations(data.Id, data.To.Id)
 			insertMssg(conv_id, data.Id, data.Message)
 			BroadcastMssgs(data.Session, data.To.Session, conv_id, 0)
-			Notification(data.Session,data.To.Session)
+			Notification(data.Session, data.To.Session)
 		}
 	}
 }
-func Notification(sender ,receiver string){
- _,Sender_username := GetUsernameAndId(sender)
- conns := []*websocket.Conn{}
- for ws, session := range wsConnections {
-	 if session == receiver {
-		 conns = append(conns, ws)
-	 }
-	 if len(conns) == 1 {
-		 break
-	 }
- }
- for _, conn := range conns {
-	
+
+func Notification(sender, receiver string) {
+	_, Sender_username := GetUsernameAndId(sender)
+	conns := []*websocket.Conn{}
+	for ws, session := range wsConnections {
+		if session == receiver {
+			conns = append(conns, ws)
+		}
+		if len(conns) == 1 {
+			break
+		}
+	}
+	for _, conn := range conns {
+
 		data := Sender_username
-	
-	conn.WriteJSON(string(data))
-}
-//  fmt.Printf("%v sends you a message !!!",Sender_username)
+
+		conn.WriteJSON(string(data))
+	}
+	// fmt.Printf("%v sends you a message !!!",Sender_username)
 }
 
 type typing struct {
@@ -117,7 +117,7 @@ func BroadcastTyping(session string, typ bool, ses string) {
 				Istyping: typ,
 				Sender:   username,
 			}
-			fmt.Println(data.Istyping)
+			// fmt.Println(data.Istyping)
 			conn.WriteJSON(data)
 		}
 	}
@@ -173,7 +173,7 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 			break
 		}
 	}
-	fmt.Println(conns)
+	// fmt.Println(conns)
 	messages := getAllmessages(convId, limit, offset)
 	for i, m := range messages {
 		messages[i].Session = getsession(m.SenderId)
@@ -200,7 +200,7 @@ func BroadcastAllUsers() {
 				}
 			}
 		}
-		fmt.Println(len(wsConnections))
+		// fmt.Println(len(wsConnections))
 		for conn, session := range wsConnections {
 			if session == user.Session {
 				conn.WriteJSON(users)

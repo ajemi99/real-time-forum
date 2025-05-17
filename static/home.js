@@ -26,7 +26,7 @@ export function home() {
   header.style.display = "block";
   header.innerHTML = `
     <div class="header-container">
-        <h1>League Of Forum</h1>
+        <h1>Real Time Forum</h1>
         <button id="logoutBtn" class="logout-btn"></button>
     </div>
     `;
