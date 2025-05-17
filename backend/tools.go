@@ -80,7 +80,7 @@ func Myposts(w http.ResponseWriter, r *http.Request) {
 			filteredPosts = append(filteredPosts, p)
 		}
 	}
-	// fmt.Println(filteredPosts)
+	
 	response := map[string]interface{}{
 		"data":   filteredPosts,
 		"status": 200,

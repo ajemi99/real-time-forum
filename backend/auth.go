@@ -78,7 +78,6 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	var data RegisterRequestData
 	err := json.NewDecoder(r.Body).Decode(&data)
-	// fmt.Println(data.Cookie)
 	if data.Cookie!="" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
 		return

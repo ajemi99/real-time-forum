@@ -79,7 +79,7 @@ export function home() {
     socket.addEventListener("message", (event) => {
       let data = JSON.parse(event.data);
         if (typeof(data)=== "string"){
-          console.log(data);
+        
           const notification = document.createElement("div")
           notification.innerHTML=`${data} sends you a message !!!`
           notification.id = "notification"

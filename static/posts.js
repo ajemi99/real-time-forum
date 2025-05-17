@@ -49,13 +49,6 @@ export function displayPosts(response) {
 
 export function fetchPosts() {
 
-  // if(!checkCookie()){
-  //                 console.log("object");
-  //                 document.querySelector("#home").innerHTML = ""
-  //                 document.querySelector("#auth").style.display = "inline"
-  //                 login()
-  //                 return
-  //               }
 
   fetch("http://localhost:8080/getallposts", {
     method: "POST",
@@ -68,13 +61,7 @@ export function fetchPosts() {
 
 
 export function creatingPost() {
-  // if (!checkCookie()) {
-  //   console.log("object");
-  //   document.querySelector("#home").innerHTML = ""
-  //   document.querySelector("#auth").style.display = "inline"
-  //   login()
-  //   return
-  // }
+
   const Post = {
     content: document.getElementById("postContent").value,
     title: document.getElementById("postTitle").value,
@@ -170,13 +157,7 @@ export async function displayComments(postid) {
 }
 
 const comment = (e) => {
-  // if(!checkCookie()){
-  //   console.log("object");
-  //   document.querySelector("#home").innerHTML = ""
-  //   document.querySelector("#auth").style.display = "inline"
-  //   login()
-  //   return
-  // }
+
   const btn = e.target;
   let postid = btn.parentNode.parentNode.classList.value;
   postid = postid.slice(5);
@@ -235,13 +216,7 @@ const comment = (e) => {
 };
 
 export const Myposts = (e) => {
-  // if(!checkCookie()){
-  //   console.log("object");
-  //   document.querySelector("#home").innerHTML = ""
-  //   document.querySelector("#auth").style.display = "inline"
-  //   login()
-  //   return
-  // }
+
   fetch("http://localhost:8080/my-posts", {
     method: "POST",
     headers: {
@@ -270,13 +245,7 @@ export const Myposts = (e) => {
 
 export const FilterCat = (e) => {
 
-  // if(!checkCookie()){
-  //               console.log("object");
-  //               document.querySelector("#home").innerHTML = ""
-  //               document.querySelector("#auth").style.display = "inline"
-  //               login()
-  //               return
-  //             }
+ 
   const checkedCategories = [];
   const checkboxes = document.querySelectorAll(
     'input[name="category"]:checked'
