@@ -78,6 +78,11 @@ export function home() {
 
     socket.addEventListener("message", (event) => {
       let data = JSON.parse(event.data);
+      if (data.id ==0){
+        login()
+        console.log(55);
+        
+      }
         if (typeof(data)=== "string"){
           console.log(data);
           const notification = document.createElement("div")

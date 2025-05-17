@@ -55,6 +55,10 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		data.Id, _ = GetUsernameAndId(data.Session)
+		if data.Id == 0{
+			conn.WriteJSON(data.Id)
+			continue
+		}
 		wsConnections[conn] = data.Session
 
 		offset := data.Offset
@@ -80,6 +84,7 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 			insertMssg(conv_id, data.Id, data.Message)
 			BroadcastMssgs(data.Session, data.To.Session, conv_id, 0)
 			Notification(data.Session, data.To.Session)
+
 		}
 	}
 }
@@ -200,7 +205,7 @@ func BroadcastAllUsers() {
 				}
 			}
 		}
-		// fmt.Println(len(wsConnections))
+		
 		for conn, session := range wsConnections {
 			if session == user.Session {
 				conn.WriteJSON(users)
