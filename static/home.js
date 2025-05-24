@@ -3,7 +3,22 @@ import { checkCookie, getCookie } from "./main.js";
 import { formatTime, scrollToBottom } from "./helpers.js";
 import { fetchPosts, creatingPost, Myposts, FilterCat } from "./posts.js";
 import { homeHtml } from "./config.js";
-let socket
+let socket;
+
+// Helper to escape HTML special characters
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, function(tag) {
+    const chars = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+    return chars[tag] || tag;
+  });
+}
+
 export function home() {
   fetch("http://localhost:8080/username", {
     method: "GET",
@@ -145,8 +160,8 @@ export function home() {
               msg.classList.add(mssg.Session === getCookie("SessionToken") ? 'message-outgoing' : 'message-incoming');
 
               msg.innerHTML = `
-                <div class="message-sender">${mssg.UserName}</div>
-                <div class="message-content">${mssg.Content}</div>
+                <div class="message-sender">${escapeHTML(mssg.UserName)}</div>
+                <div class="message-content">${escapeHTML(mssg.Content)}</div>
                 <div class="message-time">${formatTime(mssg.Created_at)}</div>
               `;
 
@@ -171,8 +186,8 @@ export function home() {
               msg.classList.add(mssg.Session === getCookie("SessionToken") ? 'message-outgoing' : 'message-incoming');
 
               msg.innerHTML = `
-                <div class="message-sender">${mssg.UserName}</div>
-                <div class="message-content">${mssg.Content}</div>
+                <div class="message-sender">${escapeHTML(mssg.UserName)}</div>
+                <div class="message-content">${escapeHTML(mssg.Content)}</div>
                 <div class="message-time">${formatTime(mssg.Created_at)}</div>
               `;
 
@@ -244,7 +259,7 @@ export function home() {
           if (user.Session != getCookie("SessionToken")) {
             const div = document.createElement("div");
             div.classList.add(`user-${user.Id}`);
-            div.innerText = user.Username;
+            div.innerText = escapeHTML(user.Username);
             if (container) {
               container.append(div);
             }
