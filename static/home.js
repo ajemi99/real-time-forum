@@ -16,7 +16,6 @@ export function home() {
       const username = data.username;
       // Use the username here
       const btn = document.querySelector("#logoutBtn")
-      username = 
       btn.textContent=`logout from ${username}`
     });
   const home = document.querySelector("#home");

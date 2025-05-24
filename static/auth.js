@@ -2,142 +2,154 @@ import { home } from "./home.js";
 import { datavalidation } from "./helpers.js";
 import { getCookie } from "./main.js";
 
-export function register() {
+export function showRegister() {
   const header = document.querySelector("#header");
   header.style.display = "none";
   header.innerHTML = "";
   const registerForm =  /*html*/ `
-        <h2>Register</h2>
-        <form id="registerForm">
-            <input type="text" id="nickname" placeholder="Nickname" required><br>
-            <input type="number" id="age" placeholder="Age" required><br>
-            <input type="text" id="gender" placeholder="Gender" required><br>
-            <input type="text" id="firstName" placeholder="First Name" required><br>
-            <input type="text" id="lastName" placeholder="Last Name" required><br>
-            <input type="email" id="email" placeholder="E-mail" required><br>
-            <input type="password" id="password" placeholder="Password" required><br>
-            <button type="submit">Register</button>
+    <div class="auth-container">
+      <div class="auth-card">
+        <h2 class="auth-title">Create Account</h2>
+        <form id="registerForm" class="auth-form">
+          <div class="auth-field-group">
+            <input type="text" id="reg-nickname" class="auth-input" placeholder="Nickname" required>
+            <input type="number" id="reg-age" class="auth-input" placeholder="Age" required>
+          </div>
+          <div class="auth-field-group">
+            <input type="text" id="reg-gender" class="auth-input" placeholder="Gender" required>
+            <input type="text" id="reg-firstName" class="auth-input" placeholder="First Name" required>
+          </div>
+          <div class="auth-field-group">
+            <input type="text" id="reg-lastName" class="auth-input" placeholder="Last Name" required>
+            <input type="email" id="reg-email" class="auth-input" placeholder="E-mail" required>
+          </div>
+          <div class="auth-field-group">
+            <input type="password" id="reg-password" class="auth-input" placeholder="Password" required>
+          </div>
+          <button type="submit" class="auth-btn primary-btn">Sign Up</button>
         </form>
-        <button id="loginbtn">Go to Login</button>
-    `;
+        <div class="auth-switch">
+          <span>Already have an account?</span>
+          <button id="toLoginBtn" class="auth-btn link-btn">Sign In</button>
+        </div>
+      </div>
+    </div>
+  `;
   document.getElementById("auth").innerHTML = registerForm;
 
-  document
-    .getElementById("registerForm")
-    .addEventListener("submit", handleRegister);
-  document.getElementById("loginbtn").addEventListener("click", login);
+  document.getElementById("registerForm").addEventListener("submit", handleRegisterNew);
+  document.getElementById("toLoginBtn").addEventListener("click", showLogin);
 }
 
-export function login() {
+export function showLogin() {
   const loginForm = /*html*/`
-        <h2>Login</h2>
-        <form id="loginForm">
-            <input type="text" id="loginInput" placeholder="Nickname or E-mail" required><br>
-            <input type="password" id="loginPassword" placeholder="Password" required><br>
-            <button type="submit">Login</button>
+    <div class="auth-container">
+      <div class="auth-card">
+        <h2 class="auth-title">Sign In</h2>
+        <form id="loginForm" class="auth-form">
+          <div class="auth-field-group">
+            <input type="text" id="login-identifier" class="auth-input" placeholder="Nickname or E-mail" required>
+          </div>
+          <div class="auth-field-group">
+            <input type="password" id="login-password" class="auth-input" placeholder="Password" required>
+          </div>
+          <button type="submit" class="auth-btn primary-btn">Login</button>
         </form>
-        <button id="registerbtn">Go to Register</button>
-    `;
+        <div class="auth-switch">
+          <span>Don't have an account?</span>
+          <button id="toRegisterBtn" class="auth-btn link-btn">Register</button>
+        </div>
+      </div>
+    </div>
+  `;
   document.getElementById("auth").innerHTML = loginForm;
-  
 
-  document.getElementById("loginForm").addEventListener("submit", handleLogin);
-  document.getElementById("registerbtn").addEventListener("click", register);
+  document.getElementById("loginForm").addEventListener("submit", handleLoginNew);
+  document.getElementById("toRegisterBtn").addEventListener("click", showRegister);
 }
 
-export function handleRegister(event) {
+export function handleRegisterNew(event) {
   event.preventDefault();
-
   const url = "http://localhost:8080/register";
-
   const user = {
-    cookie : getCookie("SessionToken"),
-    nickname: document.getElementById("nickname").value,
-    age: Number(document.getElementById("age").value),
-    gender: document.getElementById("gender").value,
-    firstName: document.getElementById("firstName").value,
-    lastName: document.getElementById("lastName").value,
-    email: document.getElementById("email").value,
-    password: document.getElementById("password").value,
+    cookie: getCookie("SessionToken"),
+    nickname: document.getElementById("reg-nickname").value,
+    age: Number(document.getElementById("reg-age").value),
+    gender: document.getElementById("reg-gender").value,
+    firstName: document.getElementById("reg-firstName").value,
+    lastName: document.getElementById("reg-lastName").value,
+    email: document.getElementById("reg-email").value,
+    password: document.getElementById("reg-password").value,
   };
-
-  const errormssg = document.querySelector("#error-mmssg");
-  if (errormssg) {
-    errormssg.remove();
-  }
+  const errormssg = document.querySelector("#auth-error-msg");
+  if (errormssg) errormssg.remove();
   let err = datavalidation(user);
   if (err) {
     const e = document.createElement("p");
     e.textContent = err;
-    e.id = "error-mmssg";
-    e.style.color = "red";
-    document.getElementById("auth").appendChild(e);
+    e.id = "auth-error-msg";
+    e.className = "auth-error";
+    document.querySelector(".auth-card").appendChild(e);
     return;
   }
-
   fetch(url, {
     method: "POST",
-    headers: {
-        "Content-Type": "application/json",
-    },
-    body: JSON.stringify(user), 
-})
-.then((response) => {
-    if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-    }
-    return response.json();  
-})
-.then((r) => {
-    if (r.status) {
-        login(); 
-    } else {
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(user),
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+      return response.json();
+    })
+    .then((r) => {
+      if (r.status) {
+        showLogin();
+      } else {
         const e = document.createElement("p");
         e.textContent = r.error;
-        e.id = "error-mmssg";
-        e.style.color = "red";
-        document.getElementById("auth").appendChild(e);  
-    }
-})
-.catch((error) => {
-    console.error("Error during fetch:", error);
-});
-
+        e.id = "auth-error-msg";
+        e.className = "auth-error";
+        document.querySelector(".auth-card").appendChild(e);
+      }
+    })
+    .catch((error) => {
+      console.error("Error during fetch:", error);
+    });
 }
 
-export function handleLogin(event) {
+export function handleLoginNew(event) {
   event.preventDefault();
   const url = "http://localhost:8080/login";
-
   const user = {
-    input: document.getElementById("loginInput").value,
-    password: document.getElementById("loginPassword").value,
+    input: document.getElementById("login-identifier").value,
+    password: document.getElementById("login-password").value,
   };
-
   fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(user),
   })
     .then((response) => response.json())
     .then((r) => {
       if (r.status) {
-        home()
+        home();
       } else {
-        const errormssg = document.querySelector("#error-mmssg");
-        if (errormssg) {
-          errormssg.remove();
-        }
+        const errormssg = document.querySelector("#auth-error-msg");
+        if (errormssg) errormssg.remove();
         const e = document.createElement("p");
         e.textContent = r.error;
-        e.id = "error-mmssg";
-        e.style.color = "red";
-        document.getElementById("auth").appendChild(e);
+        e.id = "auth-error-msg";
+        e.className = "auth-error";
+        document.querySelector(".auth-card").appendChild(e);
       }
     });
 }
+
+// Export with new names for compatibility
+export const register = showRegister;
+export const login = showLogin;
+export const handleRegister = handleRegisterNew;
+export const handleLogin = handleLoginNew;
 
 
 
