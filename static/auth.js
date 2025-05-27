@@ -98,7 +98,7 @@ export function handleRegisterNew(event) {
     body: JSON.stringify(user),
   })
     .then((response) => {
-      if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+
       return response.json();
     })
     .then((r) => {
@@ -110,6 +110,7 @@ export function handleRegisterNew(event) {
         e.id = "auth-error-msg";
         e.className = "auth-error";
         document.querySelector(".auth-card").appendChild(e);
+          throw new Error(`Request failed with status ${response.status}`)
       }
     })
     .catch((error) => {

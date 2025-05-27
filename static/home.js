@@ -172,6 +172,21 @@ export function home() {
           const container = document.querySelector(".messages");
           if (!container) return;
 
+          // Check if we have an active conversation and if the messages belong to it
+          if (activeConversation && data.Messages.length > 0) {
+            // Check if any message in this batch belongs to the current conversation
+            const messagesBelongToCurrentConv = data.Messages.some(mssg => {
+              const isFromActiveUser = mssg.Session === activeConversation.Session;
+              const isFromCurrentUser = mssg.Session === getCookie("SessionToken");
+              return isFromActiveUser || isFromCurrentUser;
+            });
+            
+            // If messages don't belong to current conversation, ignore them
+            if (!messagesBelongToCurrentConv) {
+              return;
+            }
+          }
+
           const loadingIndicator = container.querySelector(".message-loading");
           if (loadingIndicator) {
             loadingIndicator.remove();
