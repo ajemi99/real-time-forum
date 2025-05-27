@@ -105,6 +105,7 @@
   min-height: 100vh;
   background: #f3f4f6;
   font-family: 'Segoe UI', Arial, sans-serif;
+  margin-top: 0; /* Remove top margin since we're using body padding */
 }
 
 .sidebar {
@@ -121,7 +122,26 @@
   gap: 1.5rem;
 }
 .left-sidebar {
-  margin-right: 0.5rem;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 100px; /* Position below the fixed header */
+  z-index: 100;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  background: #6366f1;
+  color: #fff;
+  padding: 1rem 2.5rem;
+  border-radius: 0;
+  box-shadow: 0 2px 16px rgba(99,102,241,0.10);
+  margin: 0;
+  min-width: auto;
+  max-width: none;
+  height: auto;
+  overflow-y: visible;
 }
 .right-sidebar {
   margin-left: 0.5rem;
@@ -135,7 +155,12 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  position: relative;
+  position: fixed;
+  right: 0;
+  top: 230px; /* Position further below header and filter bar for more spacing */
+  height: calc(100vh - 250px); /* Full height minus header, filter bar and more padding */
+  overflow-y: auto;
+  z-index: 100;
   transition: box-shadow 0.2s;
 }
 .right-sidebar h3 {
@@ -149,6 +174,9 @@
 .content-area {
   flex: 1;
   margin: 2rem 0;
+  margin-top: 230px; /* Account for both header and filter bar with more spacing */
+  margin-left: 0; /* Remove left margin since filter is now horizontal */
+  margin-right: 280px; /* Account for fixed right sidebar width */
   background: #fff;
   border-radius: 16px;
   box-shadow: 0 2px 16px rgba(0,0,0,0.07);
@@ -196,33 +224,35 @@
 
 .category-filters {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  flex-direction: row;
+  gap: 1rem;
+  margin-bottom: 0;
+  align-items: center;
 }
 .category-filters label {
   font-size: 1rem;
-  color: #374151;
+  color: #fff;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  white-space: nowrap;
 }
 
 .filter-btn {
-  background: #e0e7ef;
-  color: #374151;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
   border: none;
   border-radius: 8px;
   padding: 0.5rem 1.2rem;
   font-size: 1rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
 .filter-btn.active, .filter-btn:hover {
-  background: #6366f1;
-  color: #fff;
+  background: #fff;
+  color: #6366f1;
 }
 .apply-btn {
   background: #10b981;
@@ -233,7 +263,7 @@
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  margin-top: 0.5rem;
+  margin-top: 0;
   transition: background 0.2s;
 }
 .apply-btn:hover {
@@ -411,6 +441,127 @@
     margin: 1rem 0;
     max-width: 100%;
   }
+  
+  .left-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    padding: 0.8rem 1rem;
+    height: auto;
+  }
+  
+  .category-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  
+  .category-filters label {
+    font-size: 0.9rem;
+    justify-content: flex-start;
+  }
+  
+  .right-sidebar {
+    width: 200px; /* Reduce width on smaller screens */
+    max-width: 200px;
+    min-width: 200px;
+  }
+  
+  .content-area {
+    margin-top: 245px; /* Account for new right sidebar position */
+    margin-right: 220px; /* Keep margin for fixed sidebar */
+  }
+}
+
+@media (max-width: 768px) {
+  .left-sidebar {
+    padding: 0.6rem 0.8rem;
+    gap: 0.6rem;
+  }
+  
+  .category-filters {
+    gap: 0.4rem;
+  }
+  
+  .category-filters label {
+    font-size: 0.85rem;
+    padding: 0;
+  }
+  
+  .filter-btn {
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  
+  .apply-btn {
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  
+  .right-sidebar {
+    position: fixed;
+    right: 0;
+    top: 230px; /* Match desktop positioning */
+    height: calc(100vh - 250px);
+    width: 180px; /* Smaller width for tablets */
+    max-width: 180px;
+    min-width: 180px;
+    margin: 0;
+    padding: 1.5rem 1rem;
+  }
+  
+  .content-area {
+    margin-top: 235px; /* Account for new positioning */
+    margin-right: 200px; /* Account for fixed right sidebar */
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .left-sidebar {
+    padding: 0.5rem;
+    gap: 0.4rem;
+  }
+  
+  .category-filters {
+    gap: 0.3rem;
+  }
+  
+  .category-filters label {
+    font-size: 0.8rem;
+  }
+  
+  .filter-btn, .apply-btn {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  
+  .right-sidebar {
+    position: fixed;
+    right: 0;
+    top: 230px; /* Match desktop positioning */
+    height: calc(100vh - 250px);
+    width: 160px; /* Even smaller width for mobile */
+    max-width: 160px;
+    min-width: 160px;
+    margin: 0;
+    padding: 1rem 0.8rem;
+  }
+  
+  .content-area {
+    margin-top: 230px; /* Account for new positioning */
+    margin-right: 180px; /* Account for fixed right sidebar */
+    padding: 1rem;
+  }
+  
+  .header-container {
+    padding: 1rem 1.5rem;
+  }
+  
+  .header-container h1 {
+    font-size: 1.8rem;
+  }
 }
 
 /* === Header Styles (added by Copilot) === */
@@ -424,7 +575,13 @@
   border-radius: 0 0 18px 18px;
   box-shadow: 0 2px 16px rgba(99,102,241,0.10);
   margin-bottom: 1.5rem;
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  width: 100%;
+  box-sizing: border-box;
 }
 .header-container h1 {
   font-size: 2.1rem;
@@ -648,6 +805,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #f8fafc;
+  padding-top: 120px; /* Adjust this value based on header height */
 }
 
 code {
