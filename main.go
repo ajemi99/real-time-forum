@@ -6,15 +6,13 @@ import (
 	forum "mojebbari/backend"
 	"log"
 	"net/http"
-	"os"
 	"text/template"
 )
 
 func main() {
 	db, err := forum.Database()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error for creating database : %v", err)
-		return
+	log.Fatalf("Error creating database: %v", err)
 	}
 
 	defer db.Close()

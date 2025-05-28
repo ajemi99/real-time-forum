@@ -2,7 +2,7 @@ package forum
 
 import (
 	"database/sql"
-	"log"
+	"fmt"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -11,13 +11,16 @@ var Db *sql.DB
 
 func Database() (*sql.DB, error) {
 	var err error
+	if Db != nil {
+		return Db,nil
+	}
 	Db, err = sql.Open("sqlite3", "./database.db?_busy_timeout=5000")
 	if err != nil {
 		return nil, err
 	}
 	_, err = Db.Exec("PRAGMA journal_mode=WAL;")
 	if err != nil {
-		log.Fatal("Error enabling WAL mode: ", err)
+		return nil , fmt.Errorf("error enabling WAL mode: %v", err)
 	}
 	err = CreateTables(Db)
 	if err != nil {
