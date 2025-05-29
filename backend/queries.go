@@ -191,8 +191,16 @@ type User struct {
 }
 
 func getAllUsers() []User {
-	s, _ := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
-	rows, _ := s.Query()
+	s, err := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
+	    if err != nil {
+        fmt.Println("Erreur Prepare:", err)
+        return nil
+    }
+	rows, err := s.Query()
+	 if err != nil {
+        fmt.Println("Erreur Query:", err)
+        return nil
+    }
 
 	defer rows.Close()
 	var user User
@@ -200,7 +208,11 @@ func getAllUsers() []User {
 
 	for rows.Next() {
 		var session string
-		_ = rows.Scan(&user.Id, &user.Username)
+		err := rows.Scan(&user.Id, &user.Username)
+		     if err != nil {
+            fmt.Println("Erreur Scan:", err)
+            continue
+        }
 		query := (`SELECT sessionToken FROM sessions WHERE user_id =?`)
 		Db.QueryRow(query, user.Id).Scan(&session)
 		user.Session = session
