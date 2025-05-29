@@ -231,7 +231,6 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 
 func BroadcastAllUsers() {
 	allusers := getAllUsers()
-	sortUsersByAlphabeticNames(allusers)
 	for _, user := range allusers {
 		users := getAllUsersWithMssgs(user.Id)
 
@@ -253,40 +252,4 @@ func BroadcastAllUsers() {
 		}
 		connMutex.RUnlock()
 	}
-}
-
-func toLower(b byte) byte {
-	if b >= 'A' && b <= 'Z' {
-		return b + 32
-	}
-	return b
-}
-
-func lessIgnoreCase(a, b string) bool {
-	minLen := len(a)
-	if len(b) < minLen {
-		minLen = len(b)
-	}
-	for i := 0; i < minLen; i++ {
-		ra := toLower(a[i])
-		rb := toLower(b[i])
-		if ra < rb {
-			return true
-		} else if ra > rb {
-			return false
-		}
-	}
-	return len(a) < len(b)
-}
-
-func sortUsersByAlphabeticNames(users []User) []User {
-	n := len(users)
-	for i := 0; i < n-1; i++ {
-		for j := 0; j < n-i-1; j++ {
-			if !lessIgnoreCase(users[j].Username, users[j+1].Username) {
-				users[j], users[j+1] = users[j+1], users[j]
-			}
-		}
-	}
-	return users
 }

@@ -191,7 +191,7 @@ type User struct {
 }
 
 func getAllUsers() []User {
-	s, _ := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname ASC`)
+	s, _ := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
 	rows, _ := s.Query()
 
 	defer rows.Close()
@@ -210,7 +210,7 @@ func getAllUsers() []User {
 }
 
 func getAllUsersWithMssgs(id int) []User {
-	s, _ := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname ASC`)
+	s, _ := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
 	rows, _ := s.Query()
 
 	defer rows.Close()
