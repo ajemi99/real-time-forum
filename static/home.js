@@ -139,7 +139,45 @@ export function home() {
 
     socket.addEventListener("message", (event) => {
       let data = JSON.parse(event.data);
+      
+      // Handle error messages from server
+      if (data.error) {
+        console.error("WebSocket error:", data.error);
+        if (data.error.includes("Invalid or expired session token") || data.error.includes("Unable to identify user")) {
+          // Session token is invalid, redirect to login
+          socket.close();
+          document.cookie = "SessionToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+          document.querySelector("#home").innerHTML = "";
+          document.querySelector("#auth").style.display = "block";
+          login();
+          return;
+        }
+      }
+      
         if (typeof(data)=== "string"){
+        
+          // Check if we're in an active conversation and message is from someone else
+          if (activeConversation && data !== activeConversation.Username) {
+            // Auto-close current conversation when receiving message from someone else
+            const bar = document.querySelector(".right-sidebar");
+            if (bar && bar.querySelector("#return-from-chat")) {
+              bar.innerHTML = `
+                <h3>Forum Users</h3>
+                <div id="onlineUsersList" class="users-list">
+                </div>
+              `;
+
+              activeConversation = null;
+              currentOffset = 0;
+
+              const message = {
+                user: getCookie("SessionToken"),
+                message: "",
+                active: true,
+              };
+              socket.send(JSON.stringify(message));
+            }
+          }
         
           const notification = document.createElement("div")
           notification.innerHTML=`${data} sends you a message !!!`
@@ -181,8 +219,26 @@ export function home() {
               return isFromActiveUser || isFromCurrentUser;
             });
             
-            // If messages don't belong to current conversation, ignore them
+            // If messages don't belong to current conversation, close it and return to user list
             if (!messagesBelongToCurrentConv) {
+              const bar = document.querySelector(".right-sidebar");
+              if (bar && bar.querySelector("#return-from-chat")) {
+                bar.innerHTML = `
+                  <h3>Forum Users</h3>
+                  <div id="onlineUsersList" class="users-list">
+                  </div>
+                `;
+
+                activeConversation = null;
+                currentOffset = 0;
+
+                const message = {
+                  user: getCookie("SessionToken"),
+                  message: "",
+                  active: true,
+                };
+                socket.send(JSON.stringify(message));
+              }
               return;
             }
           }

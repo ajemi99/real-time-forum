@@ -68,7 +68,7 @@ func insertToken(sessionToken, email string, expiry time.Time) error {
 	if err != nil {
 		return err
 	}
-	
+
 	alreadyHaveToken(id)
 	statement, er := Db.Prepare(`INSERT INTO sessions (sessionToken, user_id, expiry) values (?,?,?)`)
 	if er != nil {
@@ -111,11 +111,26 @@ func Removesesionid(sessionToke string) {
 func GetUsernameAndId(session string) (int, string) {
 	var id int
 	var username string
-	query := `select user_id from sessions where sessionToken = ?`
-	Db.QueryRow(query, session).Scan(&id)
 
+	// First validate that the session token is valid and not expired
+	if !ValidToken(session) {
+		return 0, ""
+	}
+
+	// Get user ID from sessions table
+	query := `select user_id from sessions where sessionToken = ?`
+	err := Db.QueryRow(query, session).Scan(&id)
+	if err != nil {
+		return 0, ""
+	}
+
+	// Get username from users table
 	queryy := `select nickname from users where id = ?`
-	Db.QueryRow(queryy, id).Scan(&username)
+	err = Db.QueryRow(queryy, id).Scan(&username)
+	if err != nil {
+		return 0, ""
+	}
+
 	return id, username
 }
 
@@ -136,7 +151,7 @@ func insertPost(post PostRequestData, insert bool) []PostRequestData {
 		_ = rows.Scan(&post.Id, &post.User, &post.UserId, &post.Title, &post.Content, &cat, &post.Date)
 		post.Categories = strings.Split(cat, " ")
 		post.Content = html.UnescapeString(post.Content)
-		post.Title = html.UnescapeString(post.Title )
+		post.Title = html.UnescapeString(post.Title)
 
 		posts = append(posts, post)
 	}
@@ -328,26 +343,26 @@ func getsession(id string) string {
 }
 
 func getAllmessages(convId int, limit int, offset int) []Message {
-    query := `SELECT sender_id, message, created_at FROM messages 
+	query := `SELECT sender_id, message, created_at FROM messages 
               WHERE conversation_id = ? 
               ORDER BY created_at DESC 
               LIMIT ? OFFSET ?`
-    
-    s, _ := Db.Prepare(query)
-    defer s.Close()
 
-    rows, _ := s.Query(convId, limit, offset)
-    var mssgs []Message
-    for rows.Next() {
-        var mssg Message
-        _ = rows.Scan(&mssg.SenderId, &mssg.Content, &mssg.Created_at)
-        mssg.Session = getsession(mssg.SenderId)
-        _, mssg.UserName = GetUsernameAndId(mssg.Session)
-        mssgs = append(mssgs, mssg)
-    }
-    
-    for i, j := 0, len(mssgs)-1; i < j; i, j = i+1, j-1 {
-        mssgs[i], mssgs[j] = mssgs[j], mssgs[i]
-    }
-    return mssgs
+	s, _ := Db.Prepare(query)
+	defer s.Close()
+
+	rows, _ := s.Query(convId, limit, offset)
+	var mssgs []Message
+	for rows.Next() {
+		var mssg Message
+		_ = rows.Scan(&mssg.SenderId, &mssg.Content, &mssg.Created_at)
+		mssg.Session = getsession(mssg.SenderId)
+		_, mssg.UserName = GetUsernameAndId(mssg.Session)
+		mssgs = append(mssgs, mssg)
+	}
+
+	for i, j := 0, len(mssgs)-1; i < j; i, j = i+1, j-1 {
+		mssgs[i], mssgs[j] = mssgs[j], mssgs[i]
+	}
+	return mssgs
 }

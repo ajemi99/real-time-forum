@@ -3,6 +3,7 @@ package forum
 import (
 	"encoding/json"
 	"net/http"
+	"sync"
 
 	"github.com/gorilla/websocket"
 )
@@ -31,12 +32,22 @@ type To struct {
 	Username string `json:"Username"`
 }
 
-var wsConnections = make(map[*websocket.Conn]string)
+var (
+	wsConnections = make(map[*websocket.Conn]string)
+	connMutex     = sync.RWMutex{} // Protects wsConnections map
+	writeMutex    = sync.Mutex{}   // Protects WebSocket writes
+)
+
+// safeWriteJSON safely writes JSON to a WebSocket connection
+func safeWriteJSON(conn *websocket.Conn, data interface{}) error {
+	writeMutex.Lock()
+	defer writeMutex.Unlock()
+	return conn.WriteJSON(data)
+}
 
 func WsHandler(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-	
 		return
 	}
 	defer func() {
@@ -54,8 +65,28 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 		if er != nil {
 			continue
 		}
-		data.Id, _ = GetUsernameAndId(data.Session)
+
+		// Validate session token before processing any data
+		if !ValidToken(data.Session) {
+			// Send error message and close connection for invalid token
+			safeWriteJSON(conn, map[string]string{"error": "Invalid or expired session token"})
+			conn.Close()
+			break
+		}
+
+		id, username := GetUsernameAndId(data.Session)
+		data.Id = id
+
+		// Double-check that we got valid user data
+		if data.Id == 0 || username == "" {
+			safeWriteJSON(conn, map[string]string{"error": "Unable to identify user"})
+			conn.Close()
+			break
+		}
+
+		connMutex.Lock()
 		wsConnections[conn] = data.Session
+		connMutex.Unlock()
 
 		offset := data.Offset
 		if data.Typing {
@@ -87,6 +118,8 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 func Notification(sender, receiver string) {
 	_, Sender_username := GetUsernameAndId(sender)
 	conns := []*websocket.Conn{}
+
+	connMutex.RLock()
 	for ws, session := range wsConnections {
 		if session == receiver {
 			conns = append(conns, ws)
@@ -95,13 +128,12 @@ func Notification(sender, receiver string) {
 			break
 		}
 	}
+	connMutex.RUnlock()
+
 	for _, conn := range conns {
-
 		data := Sender_username
-
-		conn.WriteJSON(string(data))
+		safeWriteJSON(conn, string(data))
 	}
-	
 }
 
 type typing struct {
@@ -111,16 +143,20 @@ type typing struct {
 
 func BroadcastTyping(session string, typ bool, ses string) {
 	_, username := GetUsernameAndId(ses)
+
+	connMutex.RLock()
 	for conn, s := range wsConnections {
 		if s == session {
 			data := typing{
 				Istyping: typ,
 				Sender:   username,
 			}
-			
-			conn.WriteJSON(data)
+			connMutex.RUnlock()
+			safeWriteJSON(conn, data)
+			connMutex.RLock()
 		}
 	}
+	connMutex.RUnlock()
 }
 
 var firstMessageSent = make(map[*websocket.Conn]map[int]bool)
@@ -147,12 +183,14 @@ func BrodcastToOne(conn *websocket.Conn, convId int, offset int) {
 		HasMore:  len(messages) == limit,
 		First:    first,
 	}
-	conn.WriteJSON(data)
+	safeWriteJSON(conn, data)
 }
 
 func Closeconn(conn *websocket.Conn) {
 	conn.Close()
+	connMutex.Lock()
 	delete(wsConnections, conn)
+	connMutex.Unlock()
 }
 
 type Response struct {
@@ -165,6 +203,8 @@ type Response struct {
 func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 	limit := 10
 	conns := []*websocket.Conn{}
+
+	connMutex.RLock()
 	for ws, session := range wsConnections {
 		if session == sess1 || session == sess2 {
 			conns = append(conns, ws)
@@ -173,6 +213,7 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 			break
 		}
 	}
+	connMutex.RUnlock()
 
 	messages := getAllmessages(convId, limit, offset)
 	for i, m := range messages {
@@ -184,7 +225,7 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 			Display:  true,
 			HasMore:  len(messages) == limit,
 		}
-		conn.WriteJSON(data)
+		safeWriteJSON(conn, data)
 	}
 }
 
@@ -193,6 +234,8 @@ func BroadcastAllUsers() {
 	sortUsersByAlphabeticNames(allusers)
 	for _, user := range allusers {
 		users := getAllUsersWithMssgs(user.Id)
+
+		connMutex.RLock()
 		for i, u := range users {
 			for _, session := range wsConnections {
 				if u.Session == session {
@@ -200,13 +243,15 @@ func BroadcastAllUsers() {
 				}
 			}
 		}
-	
+
 		for conn, session := range wsConnections {
 			if session == user.Session {
-				conn.WriteJSON(users)
+				connMutex.RUnlock()
+				safeWriteJSON(conn, users)
+				connMutex.RLock()
 			}
 		}
-
+		connMutex.RUnlock()
 	}
 }
 
