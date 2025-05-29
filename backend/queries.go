@@ -222,8 +222,16 @@ func getAllUsers() []User {
 }
 
 func getAllUsersWithMssgs(id int) []User {
-	s, _ := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
-	rows, _ := s.Query()
+	s, err := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
+	if err != nil {
+		fmt.Println("Erreur Prepare:",err)
+		return nil
+	}
+	rows, err := s.Query()
+	if err != nil {
+		fmt.Println("Erreur Query:",err)
+		return nil
+	}
 
 	defer rows.Close()
 	var user User
@@ -231,21 +239,21 @@ func getAllUsersWithMssgs(id int) []User {
 
 	for rows.Next() {
 		var session string
-		_ = rows.Scan(&user.Id, &user.Username)
+		err := rows.Scan(&user.Id, &user.Username)
+		if err != nil {
+			fmt.Println("Erreur Scan:", err)
+			continue
+		}
 		query := (`SELECT sessionToken FROM sessions WHERE user_id =?`)
 		Db.QueryRow(query, user.Id).Scan(&session)
 		user.Session = session
-		// conv := Conversations(id, user.Id)
+
 		convId := Conversations(id, user.Id)
 		if convId != 0 {
 			lastmssg := getlastMssgOfaConv(convId)
 			user.ParsedDate, _ = time.Parse(time.RFC3339Nano, lastmssg)
 		}
 
-		// if convId != nil {
-		// 	lastmssg := getlastMssgOfaConv(convId)
-		// }
-		// user.Date = lastmssg
 		users = append(users, user)
 	}
 	return users
@@ -262,7 +270,7 @@ func getlastMssgOfaConv(id int) string {
 	`
 	err := Db.QueryRow(query, id).Scan(&created_at)
 	if err != nil {
-		// fmt.Println(err)
+		return err.Error()
 	}
 	return created_at
 }
@@ -270,31 +278,6 @@ func getlastMssgOfaConv(id int) string {
 type Convs struct {
 	ConvId       int
 	UserReceiver int
-}
-
-func getConv(id int) []Convs {
-	query := `
-	SELECT id, user2_id AS other_user_id
-	FROM conversations
-	WHERE user1_id = ?
-	UNION ALL
-	SELECT id, user1_id AS other_user_id
-	FROM conversations
-	WHERE user2_id = ?
-	`
-
-	rows, _ := Db.Query(query, id, id)
-
-	var cooonvs []Convs
-	for rows.Next() {
-		var conv Convs
-		_ = rows.Scan(&conv.ConvId, &conv.UserReceiver)
-
-		// _,mssg.UserName = getUsernameAndId(mssg.Session)
-		cooonvs = append(cooonvs, conv)
-
-	}
-	return cooonvs
 }
 
 func Conversations(id1, id2 int) int {

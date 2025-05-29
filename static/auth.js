@@ -1,6 +1,7 @@
 import { home } from "./home.js";
 import { datavalidation } from "./helpers.js";
 import { getCookie } from "./main.js";
+import { logout } from "./home.js";
 
 export function showRegister() {
   const header = document.querySelector("#header");
@@ -103,7 +104,9 @@ export function handleRegisterNew(event) {
     })
     .then((r) => {
       if (r.status) {
-        showLogin();
+        home();
+        logout()
+        showLogin()
       } else {
         const e = document.createElement("p");
         e.textContent = r.error;

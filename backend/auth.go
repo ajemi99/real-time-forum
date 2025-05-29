@@ -11,7 +11,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-var Connections = make(map[string]*connectedClients) 
+var Connections = make(map[string]*connectedClients)
 
 type connectedClients struct {
 	Id       int
@@ -78,7 +78,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	var data RegisterRequestData
 	err := json.NewDecoder(r.Body).Decode(&data)
-	if data.Cookie!="" {
+	if data.Cookie != "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
 		return
 	}
@@ -144,18 +144,29 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	})
 
 	insertToken(sessionToken, data.Input, expireT)
-	_,username:=GetUsernameAndId(sessionToken)
-	
+	_, username := GetUsernameAndId(sessionToken)
+
 	response := map[string]string{
-		"message": "Received successfully",
-		"status":  "200",
-		"username" : username,
+		"message":  "Received successfully",
+		"status":   "200",
+		"username": username,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
 }
+
 func Logout(w http.ResponseWriter, r *http.Request) {
-	token, _ := r.Cookie("SessionToken")
+	token, err := r.Cookie("SessionToken")
+	if err != nil || token == nil {
+		// No session token found, just clear any potential cookie and return
+		http.SetCookie(w, &http.Cookie{
+			Name:    "SessionToken",
+			Value:   "",
+			Expires: time.Unix(0, 0),
+		})
+		return
+	}
+
 	Removesesionid(token.Value)
 	http.SetCookie(w, &http.Cookie{
 		Name:    "SessionToken",
@@ -164,13 +175,13 @@ func Logout(w http.ResponseWriter, r *http.Request) {
 	})
 	var conn *websocket.Conn
 
-	for k,v := range wsConnections {
+	for k, v := range wsConnections {
 		if v == token.Value {
 			conn = k
-		} 
+		}
 	}
 
-	delete(wsConnections,conn)
+	delete(wsConnections, conn)
 	BroadcastAllUsers()
 }
 
@@ -215,7 +226,6 @@ func Post(w http.ResponseWriter, r *http.Request) {
 }
 
 func Comment(w http.ResponseWriter, r *http.Request) {
-
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Invalid request method"})
 		return
@@ -228,8 +238,8 @@ func Comment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	idd := 0
-	er := Db.QueryRow(`SELECT id FROM posts WHERE id = ?`,(data.PostId)).Scan(&idd)
-	if er!= nil {
+	er := Db.QueryRow(`SELECT id FROM posts WHERE id = ?`, (data.PostId)).Scan(&idd)
+	if er != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Bad Request"})
 		return
 	}
@@ -259,5 +269,4 @@ func AllComments(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, response)
-
 }

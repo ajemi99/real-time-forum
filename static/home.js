@@ -4,6 +4,24 @@ import { formatTime, scrollToBottom } from "./helpers.js";
 import { fetchPosts, creatingPost, Myposts, FilterCat } from "./posts.js";
 let socket;
 
+export function logout() {
+    document.getElementById("home").innerHTML = "";
+    const header = document.querySelector("#header");
+    header.style.display = "none";
+    header.innerHTML = "";
+    document.getElementById("auth").style.display = "block";
+
+    fetch("http://localhost:8080/logout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: getCookie("SessionToken"),
+    });
+
+    login();
+
+  };
 // Helper to escape HTML special characters
 const homeHtml= /*html*/ `
 <div class="main-container">
@@ -100,7 +118,7 @@ export function home() {
   document.querySelector("#allPostsBtn").addEventListener("click", fetchPosts);
   document.querySelector("#myPostsBtn").addEventListener("click", Myposts);
 
-  const logout = () => {
+ const logout = () => {
     document.getElementById("home").innerHTML = "";
     const header = document.querySelector("#header");
     header.style.display = "none";
