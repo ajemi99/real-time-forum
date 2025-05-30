@@ -137,8 +137,17 @@ func GetUsernameAndId(session string) (int, string) {
 func insertPost(post PostRequestData, insert bool) []PostRequestData {
 	var posts []PostRequestData
 	if insert {
-		statement, _ := Db.Prepare(`INSERT INTO posts (user, user_id, title, content, categories, created_at) values (?,?,?,?,?,?)`)
-		_, _ = statement.Exec(post.User, post.UserId, post.Title, post.Content, strings.Join(post.Categories, " "), time.Now())
+		ins := true
+		for _, category := range post.Categories {
+			if category != "Science" && category != "Entertainment" && category != "Sports" && category != "Health" && category != "Technology" {
+				ins = false
+			}
+		}
+		if ins {
+			statement, _ := Db.Prepare(`INSERT INTO posts (user, user_id, title, content, categories, created_at) values (?,?,?,?,?,?)`)
+			_, _ = statement.Exec(post.User, post.UserId, post.Title, post.Content, strings.Join(post.Categories, " "), time.Now())
+		}
+
 	}
 
 	s, _ := Db.Prepare(`SELECT * FROM posts ORDER BY created_at DESC`)
@@ -192,15 +201,15 @@ type User struct {
 
 func getAllUsers() []User {
 	s, err := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
-	    if err != nil {
-        fmt.Println("Erreur Prepare:", err)
-        return nil
-    }
+	if err != nil {
+		fmt.Println("Erreur Prepare:", err)
+		return nil
+	}
 	rows, err := s.Query()
-	 if err != nil {
-        fmt.Println("Erreur Query:", err)
-        return nil
-    }
+	if err != nil {
+		fmt.Println("Erreur Query:", err)
+		return nil
+	}
 
 	defer rows.Close()
 	var user User
@@ -209,10 +218,10 @@ func getAllUsers() []User {
 	for rows.Next() {
 		var session string
 		err := rows.Scan(&user.Id, &user.Username)
-		     if err != nil {
-            fmt.Println("Erreur Scan:", err)
-            continue
-        }
+		if err != nil {
+			fmt.Println("Erreur Scan:", err)
+			continue
+		}
 		query := (`SELECT sessionToken FROM sessions WHERE user_id =?`)
 		Db.QueryRow(query, user.Id).Scan(&session)
 		user.Session = session
@@ -224,12 +233,12 @@ func getAllUsers() []User {
 func getAllUsersWithMssgs(id int) []User {
 	s, err := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
 	if err != nil {
-		fmt.Println("Erreur Prepare:",err)
+		fmt.Println("Erreur Prepare:", err)
 		return nil
 	}
 	rows, err := s.Query()
 	if err != nil {
-		fmt.Println("Erreur Query:",err)
+		fmt.Println("Erreur Query:", err)
 		return nil
 	}
 

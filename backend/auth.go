@@ -231,6 +231,9 @@ func Post(w http.ResponseWriter, r *http.Request) {
 	data.Title = html.EscapeString(data.Title)
 
 	allposts := insertPost(data, true)
+	// if len(allposts)==0 {
+	// 	return
+	// }
 
 	response := map[string]interface{}{
 		"data":   allposts,
