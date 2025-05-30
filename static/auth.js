@@ -105,8 +105,6 @@ export function handleRegisterNew(event) {
     .then((r) => {
       if (r.status) {
         home();
-        logout()
-        showLogin()
       } else {
         const e = document.createElement("p");
         e.textContent = r.error;

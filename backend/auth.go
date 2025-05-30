@@ -101,11 +101,25 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	err = InserUser(data, hashedpass)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("%v", err)})
+		return
 	}
 
+	// Auto-login after successful registration
+	expireT := time.Now().Add(24 * time.Hour)
+	sessionToken, _ := GenerateSessionToken()
+	http.SetCookie(w, &http.Cookie{
+		Name:    "SessionToken",
+		Value:   sessionToken,
+		Expires: expireT,
+	})
+
+	insertToken(sessionToken, data.Email, expireT)
+	_, username := GetUsernameAndId(sessionToken)
+
 	response := map[string]interface{}{
-		"message": "Received successfully",
-		"status":  200,
+		"message":  "Received successfully",
+		"status":   200,
+		"username": username,
 	}
 
 	writeJSON(w, http.StatusOK, response)

@@ -124,9 +124,9 @@ func Notification(sender, receiver string) {
 		if session == receiver {
 			conns = append(conns, ws)
 		}
-		if len(conns) == 1 {
-			break
-		}
+		// if len(conns) == 1 {
+		// 	break
+		// }
 	}
 	connMutex.RUnlock()
 
@@ -209,9 +209,9 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 		if session == sess1 || session == sess2 {
 			conns = append(conns, ws)
 		}
-		if len(conns) == 2 {
-			break
-		}
+		// if len(conns) == 2 {
+		// 	break
+		// }
 	}
 	connMutex.RUnlock()
 

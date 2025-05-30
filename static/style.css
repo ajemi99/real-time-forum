@@ -184,6 +184,9 @@
   display: flex;
   flex-direction: column;
   gap: 2rem;
+  overflow-x: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .post-creation {
@@ -202,6 +205,9 @@
   background: #fff;
   margin-bottom: 0.8rem;
   transition: border 0.2s;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .input-field:focus {
   border-color: #6366f1;
@@ -272,6 +278,9 @@
 
 .posts {
   margin-top: 1.5rem;
+  overflow-x: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .users-list {
@@ -332,6 +341,9 @@
   font-size: 1rem;
   background: #fff;
   transition: border 0.2s;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .making-text input[type="text"]:focus {
   border-color: #6366f1;
@@ -406,6 +418,8 @@
   font-size: 1rem;
   max-width: 90%;
   word-break: break-word;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
   box-shadow: 0 1px 4px rgba(99,102,241,0.04);
 }
 .message-outgoing {
@@ -425,6 +439,9 @@
 }
 .message-content {
   margin-bottom: 0.2rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .message-time {
   font-size: 0.92rem;
@@ -665,6 +682,9 @@
   padding: 1.7rem 2rem 1.2rem 2rem;
   transition: box-shadow 0.2s;
   border: 1.5px solid #e0e7ef;
+  overflow-x: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 #postsSection > div[class^="post-"]:hover {
   box-shadow: 0 4px 24px rgba(99,102,241,0.10);
@@ -675,6 +695,9 @@
   font-weight: 700;
   color: #4338ca;
   margin-bottom: 0.7rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .post-info {
   font-size: 0.98rem;
@@ -688,6 +711,12 @@
   color: #374151;
   margin-bottom: 0.8rem;
   line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
 }
 .post-categories {
   font-size: 0.98rem;
@@ -729,6 +758,11 @@
   padding: 1.2rem 1.5rem;
   min-height: 80px;
   box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 .comments > div[class^="comment-"] {
   background: #fff;
@@ -737,6 +771,11 @@
   margin-bottom: 1.1rem;
   padding: 1rem 1.2rem 0.7rem 1.2rem;
   border-left: 4px solid #6366f1;
+  word-wrap: break-word;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .comments .user {
   font-weight: 700;
@@ -749,6 +788,17 @@
   margin-bottom: 0.3rem;
 }
 
+/* Comment content text wrapping */
+.comments > div[class^="comment-"] p {
+  word-wrap: break-word;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  margin: 0 0 0.5rem 0;
+  line-height: 1.5;
+  hyphens: auto;
+}
+
 /* Create Comment */
 .create-comment {
   background: #fff;
@@ -759,6 +809,9 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  overflow-x: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .create-comment h2 {
   color: #4338ca;
@@ -776,6 +829,11 @@
   background: #f7fafc;
   margin-bottom: 0.7rem;
   transition: border 0.2s;
+  resize: vertical;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
+  hyphens: auto;
 }
 .create-comment textarea:focus {
   border-color: #6366f1;
@@ -816,4 +874,27 @@ body {
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+/* === Comprehensive Text Wrapping Rules === */
+/* Ensure all text content wraps properly and doesn't overflow containers */
+.post-title, .post-content, .comments p, .message-content,
+textarea, input[type="text"], .input-field {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* Prevent horizontal scrolling in main containers */
+.content-area, .comments, .posts, .create-comment,
+[class^="post-"], [class^="comment-"] {
+  overflow-x: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Handle very long words or URLs */
+* {
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
