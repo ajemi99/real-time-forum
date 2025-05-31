@@ -154,7 +154,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	expireT := time.Now().Add(24 * time.Hour)
+	expireT := time.Now().Add(1 * time.Hour)
 	sessionToken, _ := GenerateSessionToken()
 	http.SetCookie(w, &http.Cookie{
 		Name:    "SessionToken",
