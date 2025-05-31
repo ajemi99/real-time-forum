@@ -168,9 +168,6 @@ func BrodcastToOne(conn *websocket.Conn, convId int, offset int) {
 
 	limit := 10
 	messages := getAllmessages(convId, limit, offset)
-	for i, m := range messages {
-		messages[i].Session = getsession(m.SenderId)
-	}
 
 	first := !firstMessageSent[conn][convId]
 	if first {
@@ -216,9 +213,6 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 	connMutex.RUnlock()
 
 	messages := getAllmessages(convId, limit, offset)
-	for i, m := range messages {
-		messages[i].Session = getsession(m.SenderId)
-	}
 	for _, conn := range conns {
 		data := Response{
 			Messages: messages,

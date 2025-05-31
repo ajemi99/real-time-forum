@@ -79,7 +79,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	var data RegisterRequestData
 	err := json.NewDecoder(r.Body).Decode(&data)
-	if data.Nickname == "" || data.Age < 18 || (data.Gender != "male" && data.Gender != "female") || !strings.Contains(data.Email, "@") || data.Password == "" {
+	if data.Nickname == "" || data.Age < 18 || (strings.ToLower(data.Gender) != "male" && strings.ToLower(data.Gender) != "female") || !strings.Contains(data.Email, "@") || data.Password == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid credentials"})
 		return
 	}

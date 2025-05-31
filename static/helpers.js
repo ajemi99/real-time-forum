@@ -30,7 +30,7 @@ export function datavalidation(user) {
   if (user.password.length < 5) {
     return "short password"
   }
-    if (user.gender!== "male" && user.gender !== "female") {
+    if (user.gender.toLowerCase()!== "male" && user.gender.toLowerCase() !== "female") {
     return "unkown gender"
   }
 } 

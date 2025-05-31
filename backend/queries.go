@@ -333,17 +333,9 @@ func insertMssg(convId int, senderid int, message string) {
 type Message struct {
 	SenderId   string
 	Content    string
-	Session    string
+	UserId     string
 	Created_at string
 	UserName   string
-}
-
-func getsession(id string) string {
-	var session string
-	query := `select sessionToken from sessions where user_id = ?`
-	_ = Db.QueryRow(query, id).Scan(&session)
-
-	return session
 }
 
 func getAllmessages(convId int, limit int, offset int) []Message {
@@ -360,8 +352,14 @@ func getAllmessages(convId int, limit int, offset int) []Message {
 	for rows.Next() {
 		var mssg Message
 		_ = rows.Scan(&mssg.SenderId, &mssg.Content, &mssg.Created_at)
-		mssg.Session = getsession(mssg.SenderId)
-		_, mssg.UserName = GetUsernameAndId(mssg.Session)
+				mssg.UserId = mssg.SenderId // Use UserId instead of Session for security
+		// Get username by user ID instead of session token
+		var username string
+		query := `select nickname from users where id = ?`
+		err := Db.QueryRow(query, mssg.SenderId).Scan(&username)
+		if err == nil {
+			mssg.UserName = username
+		}
 		mssgs = append(mssgs, mssg)
 	}
 
