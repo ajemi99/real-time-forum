@@ -30,6 +30,9 @@ export function datavalidation(user) {
   if (user.password.length < 5) {
     return "short password"
   }
+    if (user.gender!== "male" && user.gender !== "female") {
+    return "unkown gender"
+  }
 } 
 
 export function displayErorr(errormsg) {

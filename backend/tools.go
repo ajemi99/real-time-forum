@@ -57,7 +57,6 @@ func writeJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(data)
-	return
 }
 
 type FilterRequest struct {
@@ -105,26 +104,26 @@ func Filter(w http.ResponseWriter, r *http.Request) {
 
 	allposts := insertPost(data, false)
 	for _, p := range allposts {
-		matchCount := 0
+		// matchCount := 0
 
 		for _, reqc := range req.Categories {
-			found := false
+			// found := false
 			for _, c := range p.Categories {
 				if reqc == c {
-					found = true
-					break
+					// found = true
+					// break
+					filteredPosts = append(filteredPosts, p)
 				}
 			}
-			if found {
-				matchCount++
-			} else {
-				break
-			}
+			// if found {
+			// 	matchCount++
+			// } else {
+			// 	break
+			// }
 		}
 
-		if matchCount == len(req.Categories) {
-			filteredPosts = append(filteredPosts, p)
-		}
+		// if matchCount == len(req.Categories) {
+		// }
 	}
 
 	response := map[string]interface{}{

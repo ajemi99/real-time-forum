@@ -6,6 +6,7 @@ import (
 	"html"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -78,6 +79,10 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	var data RegisterRequestData
 	err := json.NewDecoder(r.Body).Decode(&data)
+	if data.Nickname == "" || data.Age < 18 || (data.Gender != "male" && data.Gender != "female") || !strings.Contains(data.Email, "@") || data.Password == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid credentials"})
+		return
+	}
 	if data.Cookie != "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
 		return
@@ -105,7 +110,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Auto-login after successful registration
-	expireT := time.Now().Add(24 * time.Hour)
+	expireT := time.Now().Add(1 * time.Hour)
 	sessionToken, _ := GenerateSessionToken()
 	http.SetCookie(w, &http.Cookie{
 		Name:    "SessionToken",
