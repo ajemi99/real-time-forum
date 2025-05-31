@@ -39,21 +39,22 @@ func main() {
 	 }
 }
 func Username(w http.ResponseWriter, r *http.Request) {
-    authHeader := r.Header.Get("Authorization")
-    if authHeader == "" {
-        http.Error(w, "Missing Authorization header", http.StatusUnauthorized)
-        return
-    }
+	authHeader := r.Header.Get("Authorization")
+	if authHeader == "" {
+		http.Error(w, "Missing Authorization header", http.StatusUnauthorized)
+		return
+	}
 
-    _, username := forum.GetUsernameAndId(authHeader)
-    if username == "" {
-        http.Error(w, "Invalid session token", http.StatusUnauthorized)
-        return
-    }
+	userId, username := forum.GetUsernameAndId(authHeader)
+	if username == "" {
+		http.Error(w, "Invalid session token", http.StatusUnauthorized)
+		return
+	}
 
-    w.Header().Set("Content-Type", "application/json")
-    fmt.Fprintf(w, `{"username":"%s"}`, username)
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"username":"%s","userId":"%d"}`, username, userId)
 }
+
 func Root(w http.ResponseWriter, r *http.Request) {
 	root, err := template.ParseFiles("static/index.html")
 	if err != nil {
