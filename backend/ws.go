@@ -94,9 +94,9 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 
 		offset := data.Offset
 		if data.Typing {
-			BroadcastTyping(data.To.Session, data.Typing, data.Session)
+			BroadcastTyping(data.To.Id, data.Typing, data.Session)
 		} else if data.StopedTyping {
-			BroadcastTyping(data.To.Session, data.Typing, data.Session)
+			BroadcastTyping(data.To.Id, data.Typing, data.Session)
 		} else if data.One {
 			conv_id := Conversations(data.Id, data.To.Id)
 			BrodcastToOne(conn, conv_id, offset)
@@ -113,24 +113,23 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			conv_id := Conversations(data.Id, data.To.Id)
 			insertMssg(conv_id, data.Id, data.Message)
-			BroadcastMssgs(data.Session, data.To.Session, conv_id, 0)
-			Notification(data.Session, data.To.Session)
+			BroadcastMssgs(data.Session, data.To.Id, conv_id, 0)
+			Notification(data.Session, data.To.Id)
 		}
 	}
 }
 
-func Notification(sender, receiver string) {
-	_, Sender_username := GetUsernameAndId(sender)
+func Notification(senderSession string, receiverId int) {
+	_, Sender_username := GetUsernameAndId(senderSession)
 	conns := []*websocket.Conn{}
 
 	connMutex.RLock()
 	for ws, session := range wsConnections {
-		if session == receiver {
+		// Find receiver's connection by user ID
+		userId, _ := GetUsernameAndId(session)
+		if userId == receiverId {
 			conns = append(conns, ws)
 		}
-		// if len(conns) == 1 {
-		// 	break
-		// }
 	}
 	connMutex.RUnlock()
 
@@ -145,12 +144,14 @@ type typing struct {
 	Sender   string
 }
 
-func BroadcastTyping(session string, typ bool, ses string) {
-	_, username := GetUsernameAndId(ses)
+func BroadcastTyping(receiverId int, typ bool, senderSession string) {
+	_, username := GetUsernameAndId(senderSession)
 
 	connMutex.RLock()
-	for conn, s := range wsConnections {
-		if s == session {
+	for conn, session := range wsConnections {
+		// Find receiver's connection by user ID
+		userId, _ := GetUsernameAndId(session)
+		if userId == receiverId {
 			data := typing{
 				Istyping: typ,
 				Sender:   username,
@@ -201,18 +202,23 @@ type Response struct {
 	First    bool
 }
 
-func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
+func BroadcastMssgs(senderSession string, receiverId int, convId int, offset int) {
 	limit := 10
 	conns := []*websocket.Conn{}
 
 	connMutex.RLock()
 	for ws, session := range wsConnections {
-		if session == sess1 || session == sess2 {
+		// Include sender's connection
+		if session == senderSession {
+			conns = append(conns, ws)
+			continue
+		}
+
+		// Include receiver's connection by checking user ID
+		userId, _ := GetUsernameAndId(session)
+		if userId == receiverId {
 			conns = append(conns, ws)
 		}
-		// if len(conns) == 2 {
-		// 	break
-		// }
 	}
 	connMutex.RUnlock()
 
@@ -228,26 +234,35 @@ func BroadcastMssgs(sess1, sess2 string, convId int, offset int) {
 }
 
 func BroadcastAllUsers() {
-	allusers := getAllUsers()
-	for _, user := range allusers {
-		users := getAllUsersWithMssgs(user.Id)
-
-		connMutex.RLock()
-		for i, u := range users {
-			for _, session := range wsConnections {
-				if u.Session == session {
-					users[i].IsActive = true
-				}
-			}
+	// Create a map of active user IDs from current connections
+	activeUserIds := make(map[int]bool)
+	connMutex.RLock()
+	for _, session := range wsConnections {
+		userId, _ := GetUsernameAndId(session)
+		if userId != 0 {
+			activeUserIds[userId] = true
 		}
-
-		for conn, session := range wsConnections {
-			if session == user.Session {
-				connMutex.RUnlock()
-				safeWriteJSON(conn, users)
-				connMutex.RLock()
-			}
-		}
-		connMutex.RUnlock()
 	}
+	connMutex.RUnlock()
+
+	// Send user list to each connected user
+	connMutex.RLock()
+	for conn, session := range wsConnections {
+		currentUserId, _ := GetUsernameAndId(session)
+		if currentUserId == 0 {
+			continue
+		}
+
+		users := getAllUsersWithMssgs(currentUserId)
+
+		// Mark users as active based on current connections
+		for i, u := range users {
+			users[i].IsActive = activeUserIds[u.Id]
+		}
+
+		connMutex.RUnlock()
+		safeWriteJSON(conn, users)
+		connMutex.RLock()
+	}
+	connMutex.RUnlock()
 }

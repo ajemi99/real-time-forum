@@ -199,37 +199,6 @@ type User struct {
 	ParsedDate time.Time
 }
 
-func getAllUsers() []User {
-	s, err := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
-	if err != nil {
-		fmt.Println("Erreur Prepare:", err)
-		return nil
-	}
-	rows, err := s.Query()
-	if err != nil {
-		fmt.Println("Erreur Query:", err)
-		return nil
-	}
-
-	defer rows.Close()
-	var user User
-	var users []User
-
-	for rows.Next() {
-		var session string
-		err := rows.Scan(&user.Id, &user.Username)
-		if err != nil {
-			fmt.Println("Erreur Scan:", err)
-			continue
-		}
-		query := (`SELECT sessionToken FROM sessions WHERE user_id =?`)
-		Db.QueryRow(query, user.Id).Scan(&session)
-		user.Session = session
-		users = append(users, user)
-	}
-	return users
-}
-
 func getAllUsersWithMssgs(id int) []User {
 	s, err := Db.Prepare(`SELECT id, nickname FROM users ORDER BY nickname COLLATE NOCASE ASC`)
 	if err != nil {
@@ -247,15 +216,19 @@ func getAllUsersWithMssgs(id int) []User {
 	var users []User
 
 	for rows.Next() {
-		var session string
 		err := rows.Scan(&user.Id, &user.Username)
 		if err != nil {
 			fmt.Println("Erreur Scan:", err)
 			continue
 		}
-		query := (`SELECT sessionToken FROM sessions WHERE user_id =?`)
-		Db.QueryRow(query, user.Id).Scan(&session)
-		user.Session = session
+
+		// Skip the current user - don't include yourself in the list
+		if user.Id == id {
+			continue
+		}
+
+		// Don't expose session tokens - leave Session field empty
+		user.Session = ""
 
 		convId := Conversations(id, user.Id)
 		if convId != 0 {
@@ -352,7 +325,7 @@ func getAllmessages(convId int, limit int, offset int) []Message {
 	for rows.Next() {
 		var mssg Message
 		_ = rows.Scan(&mssg.SenderId, &mssg.Content, &mssg.Created_at)
-				mssg.UserId = mssg.SenderId // Use UserId instead of Session for security
+		mssg.UserId = mssg.SenderId // Use UserId instead of Session for security
 		// Get username by user ID instead of session token
 		var username string
 		query := `select nickname from users where id = ?`

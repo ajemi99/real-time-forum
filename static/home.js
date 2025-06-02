@@ -52,6 +52,9 @@ function escapeHTML(str) {
 
 
 function showNotification(message, duration = CONFIG.NOTIFICATION_DURATION) {
+    if (document.getElementById("notification")) {
+        return;
+    }
     const notification = document.createElement("div");
     notification.innerHTML = message;
     notification.id = "notification";
@@ -240,12 +243,14 @@ function handleWebSocketError(errorData) {
 
     if (errorData.error && (errorData.error.includes("Invalid or expired session token") ||
         errorData.error.includes("Unable to identify user"))) {
-        socket.close();
+        
         document.cookie = "SessionToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
         document.querySelector("#home").innerHTML = "";
         document.querySelector("#header").innerHTML = "";
         document.querySelector("#auth").style.display = "block";
-        login();
+        showLogin();
+        window.location.reload();
+        socket.close();
     }
 }
 
@@ -258,11 +263,8 @@ function handleWebSocketClose() {
 function handleWebSocketMessage(event) {
     let data;
     if (!checkCookie){
-        socket.close();
-        document.querySelector("#home").innerHTML = "";
-        document.querySelector("#header").innerHTML = "";
-        document.querySelector("#auth").style.display = "inline";
-        showLogin();
+        handleWebSocketError({ error: "Invalid or expired session token" });
+        console.log("we are in handleWebSocketMessage")
         return;
     }
     try {
@@ -271,7 +273,7 @@ function handleWebSocketMessage(event) {
         console.error("Error parsing WebSocket message:", error);
         return;
     }
-
+    console.log(data)
     if (data.error) {
 
         handleWebSocketError(data);
