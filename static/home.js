@@ -1,5 +1,5 @@
 
-import { login } from "./auth.js";
+import { login, showLogin } from "./auth.js";
 import { checkCookie, getCookie } from "./main.js";
 import { formatTime, scrollToBottom } from "./helpers.js";
 import { fetchPosts, creatingPost, Myposts, FilterCat } from "./posts.js";
@@ -233,6 +233,10 @@ function handleWebSocketOpen() {
 
 function handleWebSocketError(errorData) {
     console.error("WebSocket error:", errorData.error || errorData);
+    if (errorData.error === "Message too long"){
+        showNotification("Message too long, please shorten your message.");
+        return;
+    }
 
     if (errorData.error && (errorData.error.includes("Invalid or expired session token") ||
         errorData.error.includes("Unable to identify user"))) {
@@ -253,7 +257,14 @@ function handleWebSocketClose() {
 
 function handleWebSocketMessage(event) {
     let data;
-
+    if (!checkCookie){
+        socket.close();
+        document.querySelector("#home").innerHTML = "";
+        document.querySelector("#header").innerHTML = "";
+        document.querySelector("#auth").style.display = "inline";
+        showLogin();
+        return;
+    }
     try {
         data = JSON.parse(event.data);
     } catch (error) {

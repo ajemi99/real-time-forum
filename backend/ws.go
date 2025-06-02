@@ -62,6 +62,10 @@ func WsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		var data ConnData
 		er := json.Unmarshal(msg, &data)
+		if len(data.Message) >= 700 {
+			safeWriteJSON(conn, map[string]string{"error": "Message too long"})
+			continue
+		}
 		if er != nil {
 			continue
 		}
